@@ -31,7 +31,7 @@ requirements:
     - python-sbom-backend >=0.1
   run:
     - python >=${{ python_min }}
-    - packaging >=26
+    - packaging >=26.3
     - tox <5,>=4.64.7
     - uv
 
