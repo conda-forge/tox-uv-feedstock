@@ -3,46 +3,89 @@ schema_version: 1
 context:
   version: "1.40.1"
 
-package:
+recipe:
   name: tox-uv
   version: ${{ version }}
 
 source:
-  # tox-uv-bare provides the actual package code
-  url: https://files.pythonhosted.org/packages/source/t/tox-uv-bare/tox_uv_bare-${{ version }}.tar.gz
-  sha256: 48310bb3f9cf33570a4c88b8c492c006ffd9740a428ab916677e2c7c92d16e6e
+  # The GitHub archive contains both distributions: tox-uv-bare at the top
+  # level and the tox-uv metapackage in meta/ (published to PyPI as a wheel only).
+  url: https://github.com/tox-dev/tox-uv/archive/refs/tags/${{ version }}.tar.gz
+  sha256: 9d5482daac7025f807a2e305f49c7fa8eb4df9b9150d8b4cd07f33d0ec40994d
 
 build:
   number: 0
   noarch: python
-  script:
-    env:
-      PYTHON_SBOM_DISABLE: "1"
-    content:
-      - ${{ PYTHON }} -m pip install . -vv --no-deps --no-build-isolation
 
-requirements:
-  host:
-    - python ${{ python_min }}.*
-    - hatch-fancy-pypi-readme >=25.1
-    - hatch-vcs >=0.5
-    - hatchling >=1.32.4
-    - pip
-    - python-sbom-backend >=0.1
-  run:
-    - python >=${{ python_min }}
-    - packaging >=26.3
-    - tox <5,>=4.64.7
-    - uv
+outputs:
+  - package:
+      name: tox-uv-bare
+    build:
+      noarch: python
+      script:
+        env:
+          PYTHON_SBOM_DISABLE: "1"
+          SETUPTOOLS_SCM_PRETEND_VERSION: ${{ version }}
+        content:
+          - ${{ PYTHON }} -m pip install . -vv --no-deps --no-build-isolation
+    requirements:
+      host:
+        - python ${{ python_min }}.*
+        - hatch-fancy-pypi-readme >=25.1
+        - hatch-vcs >=0.5
+        - hatchling >=1.32.4
+        - pip
+        - python-sbom-backend >=0.1
+      run:
+        - python >=${{ python_min }}
+        - packaging >=26.3
+        - tox <5,>=4.64.7
+    tests:
+      - python:
+          imports:
+            - tox_uv
+          pip_check: true
+          python_version:
+            - ${{ python_min }}.*
+            - "*"
+    about:
+      summary: Integration of uv with tox (bare package, bring your own uv).
 
-tests:
-  - python:
-      imports:
-        - tox_uv
-      pip_check: true
-      python_version:
-        - ${{ python_min }}
-        - "*"
+  - package:
+      name: tox-uv
+    build:
+      noarch: python
+      script:
+        env:
+          PYTHON_SBOM_DISABLE: "1"
+          SETUPTOOLS_SCM_PRETEND_VERSION: ${{ version }}
+        content:
+          - ${{ PYTHON }} -m pip install ./meta -vv --no-deps --no-build-isolation
+    requirements:
+      host:
+        - python ${{ python_min }}.*
+        - hatch-fancy-pypi-readme >=25.1
+        - hatch-vcs >=0.5
+        - hatchling >=1.28
+        - pip
+        - python-sbom-backend >=0.1
+      run:
+        - python >=${{ python_min }}
+        - ${{ pin_subpackage("tox-uv-bare", exact=True) }}
+        # python-uv provides uv's dist-info (and depends on the uv binary)
+        # so that the uv requirement in tox-uv's metadata is visible to pip.
+        - python-uv <1,>=0.13.4
+    tests:
+      - python:
+          imports:
+            - tox_uv_meta
+            - tox_uv
+          pip_check: true
+          python_version:
+            - ${{ python_min }}.*
+            - "*"
+    about:
+      summary: Integration of uv with tox (meta package with bundled uv).
 
 about:
   summary: Integration of uv with tox.
@@ -52,6 +95,7 @@ about:
   repository: https://github.com/tox-dev/tox-uv
 
 extra:
+  feedstock-name: tox-uv
   recipe-maintainers:
     - rxm7706
     - wshanks
