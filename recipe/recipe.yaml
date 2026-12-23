@@ -16,19 +16,23 @@ build:
   number: 0
   noarch: python
   script:
-    - ${{ PYTHON }} -m pip install . -vv --no-deps --no-build-isolation
+    env:
+      PYTHON_SBOM_DISABLE: "1"
+    content:
+      - ${{ PYTHON }} -m pip install . -vv --no-deps --no-build-isolation
 
 requirements:
   host:
     - python ${{ python_min }}.*
+    - hatch-fancy-pypi-readme >=25.1
     - hatch-vcs >=0.5
-    - hatchling >=1.28
+    - hatchling >=1.32.4
     - pip
+    - python-sbom-backend >=0.1
   run:
     - python >=${{ python_min }}
     - packaging >=26
-    - tox <5,>=4.52.1
-    - typing_extensions >=4.15
+    - tox <5,>=4.64.7
     - uv
 
 tests:
